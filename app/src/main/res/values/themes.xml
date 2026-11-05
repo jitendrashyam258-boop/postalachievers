@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.PostalAchievers" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#14295A</item>
+        <item name="android:navigationBarColor">#0B1630</item>
+        <item name="android:windowBackground">#0B1630</item>
+    </style>
+</resources>
