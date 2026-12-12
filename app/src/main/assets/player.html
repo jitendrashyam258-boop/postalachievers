@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Inter,Roboto,system-ui,sans-serif;color:#fff}
+#stage{position:absolute;inset:0;overflow:hidden;background:#000}
+/* YouTube: render at 2x and scale down so it picks HD; push its own title bar out of view */
+#yt{position:absolute;left:50%;top:50%;width:min(100vw,calc(100vh*16/9));height:calc(min(100vw*9/16,100vh) + 120px);transform:translate(-50%,-50%);clip-path:inset(60px 0)}
+#yt iframe,#yt>div{position:absolute;left:0;top:0;width:200%!important;height:200%!important;transform:scale(.5);transform-origin:0 0;border:0}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#embed{position:absolute;inset:0;width:100%;height:100%;border:0}
+#shield{position:absolute;inset:0;z-index:5}
+#poster{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 70% 20%,#3B2FC9 0,#15132B 70%)}
+#poster.hide{display:none}
+.big{width:74px;height:74px;border-radius:50%;background:#FF5A5F;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(255,90,95,.45)}
+.big svg{width:34px;height:34px;fill:#fff;margin-left:4px}
+#ui{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(rgba(0,0,0,.45),transparent 30%,transparent 60%,rgba(0,0,0,.7));transition:opacity .25s}
+#ui.off{opacity:0;pointer-events:none}
+.mid{flex:1;display:flex;align-items:center;justify-content:center;gap:42px}
+.btn{background:none;border:0;padding:0;color:#fff;display:flex;align-items:center;justify-content:center}
+.btn svg{fill:#fff}
+.skip{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.15);font-size:11px;font-weight:800;flex-direction:column}
+.skip svg{width:22px;height:22px}
+.pp{width:64px;height:64px;border-radius:50%;background:rgba(59,47,201,.92)}
+.pp svg{width:32px;height:32px}
+.bar{padding:0 12px 10px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700}
+.top{padding:10px 12px;display:flex;justify-content:flex-end;gap:8px}
+.chip{background:rgba(255,255,255,.18);border:0;color:#fff;font-weight:800;font-size:12px;border-radius:99px;padding:7px 12px}
+input[type=range]{flex:1;-webkit-appearance:none;height:22px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#FFB020 var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#FFB020;border:2px solid #fff}
+#fs svg{width:26px;height:26px}
+#msg{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:#15132B;font-size:14px;line-height:1.5}
+#spin{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border:4px solid rgba(255,255,255,.25);border-top-color:#FFB020;border-radius:50%;animation:r 1s linear infinite;z-index:6;display:none}
+@keyframes r{to{transform:rotate(360deg)}}
+</style></head>
+<body>
+<div id="stage"></div>
+<div id="spin"></div>
+<div id="poster"><button class="btn big" id="start" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button></div>
+<div id="ui" class="off">
+  <div class="top"><button class="chip" id="rate">1x</button></div>
+  <div class="mid">
+    <button class="btn skip" id="back" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg>10</button>
+    <button class="btn pp" id="pp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="ppi"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="btn skip" id="fwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7c-3.3 0-6 2.7-6 6s2.7 6 6 6 6-2.7 6-6h2c0 4.4-3.6 8-8 8s-8-3.6-8-8 3.6-8 8-8z"/></svg>10</button>
+  </div>
+  <div class="bar"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="dur">0:00</span>
+    <button class="btn" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" id="fsi"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button></div>
+</div>
+<div id="msg"></div>
+<script>
+var CFG = __CFG__;
+var B = window.PABridge || {fullscreen:function(){},ended:function(){},nearEnd:function(){},state:function(){}};
+var $ = function(id){return document.getElementById(id)};
+var P = null, hideT = 0, seeking = false, nearSent = false, rates = [1,1.25,1.5,1.75,2,0.75], ri = 0, isFs = false;
+var PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+function fmt(s){s=Math.max(0,Math.floor(s||0));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x}
+function msg(t){var m=$('msg');m.textContent=t;m.style.display='flex'}
+function showUi(){ $('ui').classList.remove('off'); clearTimeout(hideT); if (P && P.playing()) hideT=setTimeout(function(){$('ui').classList.add('off')},3200) }
+function setPlaying(on){ $('ppi').innerHTML = on ? PAUSE : PLAY; if(on){$('poster').classList.add('hide');$('spin').style.display='none'} B.state(on?'playing':'paused'); showUi() }
+function tick(){
+  if(!P) return; var c=P.time(), d=P.dur();
+  if(d>0 && !seeking){ $('seek').value=Math.round(c/d*1000); $('seek').style.setProperty('--p',(c/d*100)+'%') }
+  $('cur').textContent=fmt(c); $('dur').textContent=fmt(d);
+  if(d>0 && !nearSent && c/d>0.9){ nearSent=true; B.nearEnd() }
+}
+setInterval(tick,500);
+window.PA = { setFs:function(on){ isFs=on; $('fsi').innerHTML = on ? '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>' : '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>' },
+  pause:function(){ if(P) P.pause() } };
+
+function wire(){
+  $('start').onclick=function(){ $('spin').style.display='block'; P.play(); };
+  $('pp').onclick=function(e){ e.stopPropagation(); P.playing()?P.pause():P.play(); };
+  $('back').onclick=function(e){ e.stopPropagation(); P.seek(Math.max(0,P.time()-10)); showUi() };
+  $('fwd').onclick=function(e){ e.stopPropagation(); P.seek(Math.min(P.dur()-1,P.time()+10)); showUi() };
+  $('rate').onclick=function(e){ e.stopPropagation(); ri=(ri+1)%rates.length; P.rate(rates[ri]); this.textContent=rates[ri]+'x'; showUi() };
+  $('fs').onclick=function(e){ e.stopPropagation(); B.fullscreen(!isFs) };
+  var s=$('seek');
+  s.oninput=function(){ seeking=true; var d=P.dur(); $('cur').textContent=fmt(d*s.value/1000); s.style.setProperty('--p',(s.value/10)+'%'); showUi() };
+  s.onchange=function(){ P.seek(P.dur()*s.value/1000); seeking=false };
+  $('ui').addEventListener('click',function(e){ if(e.target===this||e.target.classList.contains('mid')){ if($('ui').classList.contains('off')) showUi(); else $('ui').classList.add('off') } });
+  $('shield').addEventListener('click',showUi);
+}
+
+function initYouTube(){
+  $('stage').innerHTML='<div id="yt"><div id="ytp"></div></div><div id="shield"></div>';
+  window.onYouTubeIframeAPIReady=function(){
+    var y=new YT.Player('ytp',{host:'https://www.youtube-nocookie.com',videoId:CFG.id,
+      playerVars:{controls:0,disablekb:1,modestbranding:1,rel:0,playsinline:1,iv_load_policy:3,fs:0,cc_load_policy:0,enablejsapi:1,origin:'https://postalachievers.in',widget_referrer:'https://postalachievers.in/'},
+      events:{
+        onReady:function(){ P={play:function(){y.playVideo()},pause:function(){y.pauseVideo()},seek:function(t){y.seekTo(t,true)},time:function(){return y.getCurrentTime()||0},dur:function(){return y.getDuration()||0},rate:function(r){y.setPlaybackRate(r)},playing:function(){return y.getPlayerState()===1}}; wire(); B.state('ready') },
+        onStateChange:function(e){
+          if(e.data===1) setPlaying(true);
+          else if(e.data===2){ setPlaying(false); $('poster').classList.remove('hide') }
+          else if(e.data===3) $('spin').style.display='block';
+          else if(e.data===0){ setPlaying(false); $('poster').classList.remove('hide'); B.ended() }
+        },
+        onError:function(e){ msg(e.data===150||e.data===101||e.data===153 ? 'This video cannot be played in the app right now. Please tell the Postal Achievers team.' : 'The video could not be loaded. Check your internet and try again.') }
+      }});
+  };
+  var t=document.createElement('script'); t.src='https://www.youtube.com/iframe_api'; t.onerror=function(){msg('No internet connection. Please check your network and try again.')}; document.head.appendChild(t);
+}
+
+function initFile(){
+  $('stage').innerHTML='<video id="v" playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture></video><div id="shield"></div>';
+  var v=$('v'); v.src=CFG.src; v.oncontextmenu=function(){return false};
+  P={play:function(){v.play()},pause:function(){v.pause()},seek:function(t){v.currentTime=t},time:function(){return v.currentTime},dur:function(){return isFinite(v.duration)?v.duration:0},rate:function(r){v.playbackRate=r},playing:function(){return !v.paused&&!v.ended}};
+  v.onplaying=function(){setPlaying(true)}; v.onpause=function(){setPlaying(false); $('poster').classList.remove('hide')};
+  v.onwaiting=function(){$('spin').style.display='block'}; v.onended=function(){B.ended()};
+  v.onerror=function(){msg('The video could not be loaded. Check your internet and try again.')};
+  wire(); B.state('ready');
+}
+
+function initEmbed(){
+  $('poster').classList.add('hide'); $('ui').style.display='none';
+  $('stage').innerHTML='<iframe id="embed" src="'+CFG.src.replace(/"/g,'&quot;')+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  B.state('ready');
+}
+
+if (CFG.type==='youtube') initYouTube(); else if (CFG.type==='file') initFile(); else if (CFG.type==='embed') initEmbed(); else msg(CFG.message||'Video not available.');
+</script>
+</body></html>

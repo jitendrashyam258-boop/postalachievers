@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_bg">#C8102E</color>
+    <color name="pa_indigo">#3B2FC9</color>
+    <color name="pa_mist">#F3F2FC</color>
+    <color name="ic_bg">#FFFFFF</color>
 </resources>
