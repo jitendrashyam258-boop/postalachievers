@@ -87,7 +87,7 @@ fun SplashScreen(app: AppState) {
                     .shadow(24.dp, RoundedCornerShape(40.dp), spotColor = Color.Black.copy(alpha = 0.4f))
                     .size(150.dp).clip(RoundedCornerShape(40.dp)).background(Color.White).padding(18.dp),
                 contentAlignment = Alignment.Center
-            ) { Image(painterResource(R.drawable.pa_logo), "Postal Achievers", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
+            ) { Image(painterResource(com.postalachievers.app.R.drawable.pa_logo), "Postal Achievers", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
             Spacer(Modifier.height(28.dp))
             Column(Modifier.graphicsLayer { alpha = textAlpha; translationY = textShift * density }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Postal Achievers", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
@@ -148,7 +148,7 @@ private fun BrandHeader(title: String, subtitle: String) {
         Box(Modifier.align(Alignment.BottomEnd).offset((-24).dp, (-46).dp).size(42.dp).clip(CircleShape).background(Pa.Teal))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 26.dp, bottom = 44.dp, end = 120.dp)) {
             Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(6.dp)) {
-                Image(painterResource(R.drawable.pa_logo), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                Image(painterResource(com.postalachievers.app.R.drawable.pa_logo), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(16.dp))
             Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 32.sp)
