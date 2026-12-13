@@ -3,6 +3,8 @@ package com.postalachievers.app.ui
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -39,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import java.io.File
 
 @Composable
@@ -73,7 +76,7 @@ fun NotesLibraryScreen(app: AppState) {
 }
 
 /** Opened PDF kept only in app-private storage while it is on screen. */
-private class PdfDoc(val file: File, val fd: ParcelFileDescriptor, val renderer: PdfRenderer) {
+private class PdfDoc(val file: File, val fd: ParcelFileDescriptor, val renderer: PdfRenderer, val bytes: ByteArray) {
     val lock = Mutex()
     fun close() { try { renderer.close() } catch (e: Exception) {}; try { fd.close() } catch (e: Exception) {}; file.delete() }
 }
@@ -82,7 +85,8 @@ private class PdfDoc(val file: File, val fd: ParcelFileDescriptor, val renderer:
 fun NotesViewerScreen(app: AppState, lectureId: Int) {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { app.activity.lightStatusIcons(true) }
-    var watermark by remember { mutableStateOf("") }
+    var wm by remember { mutableStateOf<NotesWm?>(null) }
+    LaunchedEffect(Unit) { wm = NotesWatermark.load(app.config) }
     val l = rememberLoad("pdf", lectureId) {
         val bytes = Api.bytes("notes_pdf", mapOf("id" to lectureId))
         withContext(Dispatchers.IO) {
@@ -90,26 +94,48 @@ fun NotesViewerScreen(app: AppState, lectureId: Int) {
             val f = File(dir, "n_${System.nanoTime()}.pdf")
             f.writeBytes(bytes)
             val fd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
-            try { PdfDoc(f, fd, PdfRenderer(fd)) } catch (e: Exception) { fd.close(); f.delete(); throw ApiException("bad_pdf", "This notes file could not be opened.") }
+            try { PdfDoc(f, fd, PdfRenderer(fd), bytes) } catch (e: Exception) { fd.close(); f.delete(); throw ApiException("bad_pdf", "This notes file could not be opened.") }
         }
     }
-    LaunchedEffect(Unit) { watermark = Session.user()?.let { u -> listOf(u.optString("name"), u.optString("email")).filter { it.isNotBlank() }.joinToString(" · ") } ?: "" }
     val doc = (l.state as? Load.Ok)?.v
     DisposableEffect(doc) { onDispose { doc?.close() } }
 
+    val scope = rememberCoroutineScope()
+    val snack = remember { SnackbarHostState() }
+    var saving by remember { mutableStateOf(false) }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val d = doc; val w = wm
+        if (uri == null || d == null || w == null) return@rememberLauncherForActivityResult
+        saving = true
+        scope.launch {
+            val msg = try {
+                ctx.contentResolver.openOutputStream(uri)?.use { NotesWatermark.export(ctx, d.bytes, w, it) } ?: throw Exception()
+                "Notes saved with the Postal Achievers watermark ✓"
+            } catch (e: Throwable) { "Could not save the notes. Please try again." }
+            saving = false
+            snack.showSnackbar(msg)
+        }
+    }
+
     var zoom by remember { mutableIntStateOf(0) }
     val zooms = listOf(1f, 1.5f, 2f, 3f)
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(Color(0xFF2B2940))) {
         TopBar("Notes", { app.back() }, subtitle = doc?.let { "${it.renderer.pageCount} pages" }, color = Pa.TealDark) {
             if (doc != null) {
+                if (wm?.download == true) IconButton(onClick = { if (!saving) saver.launch("Postal-Achievers-notes-$lectureId.pdf") }) {
+                    if (saving) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    else Icon(Icons.Filled.Download, "Download notes", tint = Color.White)
+                }
                 IconButton(onClick = { if (zoom > 0) zoom-- }, enabled = zoom > 0) { Icon(Icons.Filled.ZoomOut, "Zoom out", tint = Color.White.copy(alpha = if (zoom > 0) 1f else 0.4f)) }
                 IconButton(onClick = { if (zoom < zooms.lastIndex) zoom++ }, enabled = zoom < zooms.lastIndex) { Icon(Icons.Filled.ZoomIn, "Zoom in", tint = Color.White.copy(alpha = if (zoom < zooms.lastIndex) 1f else 0.4f)) }
             }
         }
+        val w = wm
         when (val s = l.state) {
             Load.Loading -> LoadingBox()
             is Load.Err -> Box(Modifier.background(Pa.Mist)) { ErrorBox(s.e.message) { l.reload() } }
-            is Load.Ok -> {
+            is Load.Ok -> if (w == null) LoadingBox() else {
                 val d = s.v
                 val scale = zooms[zoom]
                 BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
@@ -117,17 +143,19 @@ fun NotesViewerScreen(app: AppState, lectureId: Int) {
                     val widthPx = with(LocalDensity.current) { pageWidth.toPx().toInt() }
                     Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
                         LazyColumn(Modifier.width(pageWidth).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(d.renderer.pageCount) { i -> PdfPage(d, i, widthPx, watermark) }
+                            items(d.renderer.pageCount) { i -> PdfPage(d, i, widthPx, w) }
                         }
                     }
                 }
             }
         }
     }
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp))
+    }
 }
 
 @Composable
-private fun PdfPage(doc: PdfDoc, index: Int, widthPx: Int, watermark: String) {
+private fun PdfPage(doc: PdfDoc, index: Int, widthPx: Int, wm: NotesWm) {
     val bmp by produceState<Bitmap?>(null, doc, index, widthPx) {
         value = withContext(Dispatchers.IO) {
             doc.lock.withLock {
@@ -138,6 +166,7 @@ private fun PdfPage(doc: PdfDoc, index: Int, widthPx: Int, watermark: String) {
                         val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                         b.eraseColor(android.graphics.Color.WHITE)
                         p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        NotesWatermark.stamp(b, wm)
                         b
                     }
                 } catch (e: Exception) { null }
@@ -148,25 +177,7 @@ private fun PdfPage(doc: PdfDoc, index: Int, widthPx: Int, watermark: String) {
     if (b == null) Box(Modifier.fillMaxWidth().aspectRatio(0.707f).clip(RoundedCornerShape(6.dp)).background(Color.White), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = Pa.Teal, strokeWidth = 3.dp)
     } else {
-        val paint = remember {
-            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.argb(38, 59, 47, 201); textSize = 34f; typeface = android.graphics.Typeface.DEFAULT_BOLD
-            }
-        }
         Image(b.asImageBitmap(), "Page ${index + 1}", contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height).clip(RoundedCornerShape(6.dp)).background(Color.White)
-                .drawWithContent {
-                    drawContent()
-                    if (watermark.isNotBlank()) rotate(-30f) {
-                        val c = drawContext.canvas.nativeCanvas
-                        paint.textSize = size.width / 22f
-                        var y = -size.height * 0.2f
-                        var row = 0
-                        while (y < size.height * 1.2f) {
-                            c.drawText(watermark, -size.width * 0.3f + (row % 2) * size.width * 0.25f, y, paint)
-                            y += size.height / 6f; row++
-                        }
-                    }
-                })
+            modifier = Modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height).clip(RoundedCornerShape(6.dp)).background(Color.White))
     }
 }

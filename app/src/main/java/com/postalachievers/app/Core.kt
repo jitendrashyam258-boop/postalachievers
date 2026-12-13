@@ -135,6 +135,13 @@ object Api {
         }
     }
 
+    /** Plain GET of a public file on the site (for example the notes watermark logo). */
+    suspend fun fetchUrl(url: String): ByteArray = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(url).header("User-Agent", userAgent).get().build()
+        val resp = try { client.newCall(req).execute() } catch (e: IOException) { throw offline() }
+        resp.use { if (it.isSuccessful) it.body?.bytes() ?: ByteArray(0) else throw ApiException("http", "Could not load file (${it.code}).", it.code) }
+    }
+
     private fun offline() = ApiException("offline", "No internet connection. Please check your network and try again.")
 
     private fun parseError(text: String, http: Int): ApiException {

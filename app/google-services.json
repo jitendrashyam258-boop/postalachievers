@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "843017486122",
+    "project_id": "postal-achievers",
+    "storage_bucket": "postal-achievers.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:843017486122:android:ff54c324feb99f0425a853",
+        "android_client_info": {
+          "package_name": "com.postalachievers.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAwwX39FCiAgGGTEtZShOnZQyhC7GAK0gA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

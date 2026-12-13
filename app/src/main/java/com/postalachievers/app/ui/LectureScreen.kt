@@ -100,7 +100,6 @@ private fun LectureContent(app: AppState, d: JSONObject, fs: Boolean, setFs: (Bo
                 "link" -> NoVideo("Video opens outside the app", "This lecture's video is hosted on another site.", "Open video") { app.openUrl(video.s("src") ?: "") }
                 else -> {
                     VideoPlayer(video, fs, setFs, onEnded = { if (!done) mark(true, true) }, onNearEnd = { if (!done) mark(true, true) })
-                    Watermark(d.s("watermark") ?: "")
                 }
             }
         }
@@ -159,19 +158,6 @@ private fun NoVideo(title: String, msg: String, button: String? = null, onClick:
         Text(title, color = Color.White, fontWeight = FontWeight.Bold)
         Text(msg, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
         if (button != null) { Spacer(Modifier.height(10.dp)); Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = Pa.Saffron, contentColor = Pa.Ink)) { Text(button, fontWeight = FontWeight.Bold) } }
-    }
-}
-
-@Composable
-private fun BoxScope.Watermark(text: String) {
-    if (text.isBlank()) return
-    var pos by remember { mutableStateOf(0.1f to 0.15f) }
-    LaunchedEffect(text) { while (true) { delay(6500); pos = Random.nextFloat() * 0.55f to (0.08f + Random.nextFloat() * 0.75f) } }
-    BoxWithConstraints(Modifier.matchParentSize()) {
-        val x by animateDpAsState(maxWidth * pos.first, tween(900), label = "wx")
-        val y by animateDpAsState(maxHeight * pos.second, tween(900), label = "wy")
-        Text(text, modifier = Modifier.offset(x, y), color = Color.White.copy(alpha = 0.42f), fontSize = 11.sp, fontWeight = FontWeight.Bold,
-            style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 4f)), maxLines = 1)
     }
 }
 
