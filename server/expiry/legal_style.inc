@@ -1,7 +1,7 @@
 <style>
 .lg-hero{background:linear-gradient(135deg,#0a1f5c,#1c3d9c);color:#fff;padding:54px 0 46px}
-.lg-hero h1{margin:0 0 8px;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15}
-.lg-hero p{margin:0;opacity:.85}
+.lg-hero h1{color:#fff!important;margin:0 0 8px;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15}
+.lg-hero p{margin:0;opacity:.85;color:#fff}
 .lg-wrap{max-width:860px;margin:0 auto;padding:34px 18px 60px;line-height:1.7;color:#22263a;font-size:1.02rem}
 .lg-wrap h2{font-size:1.3rem;margin:34px 0 10px;color:#0a1f5c;scroll-margin-top:90px}
 .lg-wrap h3{font-size:1.05rem;margin:18px 0 6px}
