@@ -156,7 +156,10 @@ function h_config(): void {
         'site_url' => rtrim(SITE_URL, '/'),
         'support_email' => MAIL_REPLY_TO,
         'forgot_url' => rtrim(SITE_URL, '/') . '/forgot_password.php',
-        'terms_url' => rtrim(SITE_URL, '/') . '/about.php',
+        'terms_url' => rtrim(SITE_URL, '/') . '/terms.php',
+        'privacy_url' => rtrim(SITE_URL, '/') . '/privacy.php',
+        'about_url' => rtrim(SITE_URL, '/') . '/about.php',
+        'delete_account_url' => rtrim(SITE_URL, '/') . '/privacy.php#delete-account',
         'min_version' => (int)(setting_get('app_min_version') ?? 0),
         'payments' => defined('RZP_KEY_ID') && RZP_KEY_ID !== '',
         // same admin switches as the website (Admin → Security → Notes)
@@ -270,6 +273,9 @@ function api_batch_cards(int $uid): array {
             'category' => (string)($b['category'] ?: 'Course'), 'thumbnail' => api_abs($b['thumbnail']),
             'batch_name' => (string)($b['batch_name'] ?? ''), 'status' => (string)($b['batch_status'] ?: 'running'),
             'start_date' => $b['start_date'], 'days_left' => $left, 'progress' => $p,
+            'expires_at' => $b['expires_at'] ?? null,
+            'access_days_left' => function_exists('expiry_days_left') ? expiry_days_left($b['expires_at'] ?? null) : null,
+            'access_label' => function_exists('expiry_label') ? expiry_label($b['expires_at'] ?? null) : '',
         ];
     }
     return $out;
@@ -326,6 +332,9 @@ function h_dashboard(): void {
         'batches' => $batches, 'next_lecture' => $next, 'streak' => $streak, 'week' => $weekOut,
         'stats' => ['lectures' => $tl, 'lectures_done' => $dl, 'tests' => $tt, 'tests_done' => $dt, 'avg_score' => $avgs ? (int)round(array_sum($avgs) / count($avgs)) : 0],
         'pending_tests' => $pending, 'recent_results' => $recent,
+        'expired' => array_map(fn($x) => ['course_id' => (int)$x['course_id'], 'course_title' => (string)$x['course_title'], 'thumbnail' => api_abs($x['thumbnail']),
+            'category' => (string)($x['category'] ?: 'Course'), 'expired_at' => $x['expires_at'], 'label' => expiry_label($x['expires_at']), 'can_renew' => (bool)$x['is_active']],
+            function_exists('user_expired_courses') ? user_expired_courses($uid) : []),
     ]);
 }
 
@@ -427,7 +436,7 @@ function h_notes(): void {
     $st = db()->prepare("SELECT l.id, l.title, l.notes_title, l.duration_min, s.title AS subject, b.id AS bid, b.name AS batch, c.title AS course
         FROM enrollments e JOIN batches b ON b.id = e.batch_id JOIN courses c ON c.id = b.course_id
         JOIN lectures l ON l.batch_id = b.id AND l.is_published = 1" . api_open_sql('l') . " AND l.notes_file IS NOT NULL AND l.notes_file <> ''
-        JOIN subjects s ON s.id = l.subject_id WHERE e.user_id = ? ORDER BY b.id, s.sort_order, s.id, l.sort_order, l.id");
+        JOIN subjects s ON s.id = l.subject_id WHERE e.user_id = ? AND (e.expires_at IS NULL OR e.expires_at > NOW()) ORDER BY b.id, s.sort_order, s.id, l.sort_order, l.id");
     $st->execute([$u['id']]);
     $groups = [];
     foreach ($st->fetchAll() as $r) {
@@ -616,7 +625,8 @@ function api_course_row(array $c, array $owned, array $cart): array {
         'thumbnail' => api_abs($c['thumbnail']), 'duration' => (string)($c['duration'] ?? ''), 'language' => (string)($c['language'] ?? ''),
         'mrp' => api_f($p['mrp']), 'price' => api_f($p['final']), 'off_pct' => (int)$p['off_pct'], 'offer' => $p['offer'] ? offer_label($p['offer']) : null,
         'featured' => (bool)$c['is_featured'], 'coming_soon' => (bool)$c['coming_soon'], 'launch_text' => (string)($c['launch_text'] ?? ''),
-        'owned' => in_array((int)$c['id'], $owned, true), 'in_cart' => in_array((int)$c['id'], $cart, true)];
+        'owned' => in_array((int)$c['id'], $owned, true), 'in_cart' => in_array((int)$c['id'], $cart, true),
+        'validity' => function_exists('course_validity_text') ? course_validity_text($c) : ''];
 }
 function api_optional_user(): ?array {
     if (empty($_SERVER['HTTP_X_AUTH_TOKEN'])) return null;
