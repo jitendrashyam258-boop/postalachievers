@@ -159,9 +159,11 @@ function h_config(): void {
         'terms_url' => rtrim(SITE_URL, '/') . '/about.php',
         'min_version' => (int)(setting_get('app_min_version') ?? 0),
         'payments' => defined('RZP_KEY_ID') && RZP_KEY_ID !== '',
-        'notes_download' => !protect_nodl() && notes_dl_on() && !notes_wm_on(),
+        // same admin switches as the website (Admin → Security → Notes)
+        'notes_download' => notes_dl_on() && !protect_nodl(),
         'notes_watermark' => notes_wm_on(),
         'notes_credit' => notes_credit(),
+        'notes_logo' => rtrim(SITE_URL, '/') . '/assets/notes-wm.png?v=' . (int)(notes_cfg()['v'] ?? 1),
     ]);
 }
 
