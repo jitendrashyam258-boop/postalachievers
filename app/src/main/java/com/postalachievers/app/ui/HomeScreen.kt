@@ -125,6 +125,11 @@ private fun HomeContent(app: AppState, d: JSONObject) {
             Box(Modifier.padding(horizontal = 16.dp)) { PaCard { EmptyBox(Icons.Filled.MenuBook, "No batches yet", "Courses you join will show here with your progress.") } }
         }
         items(batches) { b -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { BatchCard(app, b) } }
+        val expired = d.a("expired").objs()
+        if (expired.isNotEmpty()) {
+            item { Box(Modifier.padding(horizontal = 16.dp)) { SectionHeader("Expired courses") } }
+            items(expired) { x -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { ExpiredCard(app, x) } }
+        }
 
         item { Box(Modifier.padding(horizontal = 16.dp)) { SectionHeader("This week") } }
         item { Box(Modifier.padding(horizontal = 16.dp)) { WeekChart(d.a("week").objs()) } }
@@ -197,6 +202,12 @@ fun BatchCard(app: AppState, b: JSONObject) {
                 Text("$pct%", fontWeight = FontWeight.ExtraBold, color = Pa.Indigo, fontSize = 14.sp)
             }
             Text("$done of $lec lectures · ${p?.optInt("tests_done") ?: 0}/${p?.optInt("tests") ?: 0} tests", color = Pa.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            b.s("expires_at")?.let {
+                val left = b.i("access_days_left") ?: 99
+                Spacer(Modifier.height(8.dp))
+                Pill((b.s("access_label") ?: "") + if (left <= 7) " · ${maxOf(0, left)} day${if (left == 1) "" else "s"} left" else "",
+                    if (left <= 7) Pa.CoralSoft else Pa.IndigoSoft, if (left <= 7) Pa.CoralDark else Pa.Indigo, icon = Icons.Filled.HourglassBottom)
+            }
             if (bid != null) {
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,6 +221,29 @@ fun BatchCard(app: AppState, b: JSONObject) {
             } else {
                 Spacer(Modifier.height(8.dp))
                 Text("Your batch will be assigned soon.", color = Pa.SaffronText, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpiredCard(app: AppState, x: JSONObject) {
+    PaCard(padding = 12.dp, onClick = if (x.b("can_renew")) ({ app.go("course/${x.optInt("course_id")}") }) else null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(92.dp, 62.dp).clip(RoundedCornerShape(14.dp))) {
+                NetImage(x.s("thumbnail"), Modifier.fillMaxSize(), placeholderText = x.s("course_title") ?: "PA")
+                Box(Modifier.fillMaxSize().background(Pa.Ink.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Lock, null, tint = Color.White) }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(x.s("course_title") ?: "", style = CardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(x.s("label") ?: "Access ended", color = Pa.CoralDark, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                Text("Your progress is saved.", color = Pa.Muted, fontSize = 12.sp)
+            }
+            if (x.b("can_renew")) {
+                Spacer(Modifier.width(8.dp))
+                Text("Renew", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Pa.Coral).padding(horizontal = 14.dp, vertical = 9.dp))
             }
         }
     }

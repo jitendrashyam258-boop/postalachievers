@@ -152,7 +152,10 @@ fun ProfileScreen(app: AppState) {
                             val email = app.config?.s("support_email")
                             if (email != null) MenuRow(Icons.Filled.Email, "Email support", Pa.Indigo) { app.openUrl("mailto:$email") }
                             MenuRow(Icons.Filled.Language, "Visit website", Pa.Teal) { app.openUrl(BuildConfig.SITE) }
-                            MenuRow(Icons.Filled.Info, "About & terms", Pa.Muted) { app.openUrl(app.config?.s("terms_url") ?: BuildConfig.SITE) }
+                            MenuRow(Icons.Filled.Info, "About Postal Achievers", Pa.Indigo) { app.openUrl(app.config?.s("about_url") ?: (BuildConfig.SITE + "/about.php")) }
+                            MenuRow(Icons.Filled.Gavel, "Terms & Conditions", Pa.Muted) { app.openUrl(app.config?.s("terms_url") ?: (BuildConfig.SITE + "/terms.php")) }
+                            MenuRow(Icons.Filled.PrivacyTip, "Privacy Policy", Pa.Teal) { app.openUrl(app.config?.s("privacy_url") ?: (BuildConfig.SITE + "/privacy.php")) }
+                            MenuRow(Icons.Filled.PersonRemove, "Delete my account", Pa.CoralDark) { app.openUrl(app.config?.s("delete_account_url") ?: (BuildConfig.SITE + "/privacy.php#delete-account")) }
                         }
                         Spacer(Modifier.height(16.dp))
                         OutlineButton("Logout", { askLogout = true }, Modifier.fillMaxWidth(), color = Pa.CoralDark, icon = Icons.AutoMirrored.Filled.Logout)

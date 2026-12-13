@@ -88,6 +88,8 @@ class AppState(val nav: NavHostController, val activity: MainActivity) {
             path.startsWith("mock_tests") -> tab("tests")
             path.startsWith("courses") -> tab("courses")
             path.startsWith("notes") -> go("notesLib")
+            path.startsWith("notifications") -> tab("alerts")
+            path.startsWith("terms") || path.startsWith("privacy") || path.startsWith("about") -> openUrl(url)
             path.startsWith("dashboard") -> tab("home")
             else -> {}
         }

@@ -102,6 +102,7 @@ private fun CourseCard(c: JSONObject, onClick: () -> Unit) {
                 c.s("duration")?.let { Meta(Icons.Filled.Schedule, it) }
                 c.s("language")?.let { Meta(Icons.Filled.Translate, it) }
             }
+            c.s("validity")?.let { Box(Modifier.padding(top = 4.dp)) { Meta(Icons.Filled.HourglassBottom, it) } }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { if (c.b("coming_soon")) Text(c.s("launch_text") ?: "Launching soon", color = Pa.SaffronText, fontWeight = FontWeight.Bold) else PriceLine(c) }
@@ -142,6 +143,7 @@ fun CourseDetailScreen(app: AppState, id: Int) {
                             c.s("duration")?.let { Meta(Icons.Filled.Schedule, it) }
                             c.s("language")?.let { Meta(Icons.Filled.Translate, it) }
                         }
+                        c.s("validity")?.let { Spacer(Modifier.height(10.dp)); Pill(it, Pa.IndigoSoft, Pa.Indigo, icon = Icons.Filled.HourglassBottom) }
                         c.s("offer")?.let { Spacer(Modifier.height(12.dp)); Notice("🎁 $it", Pa.CoralSoft, Pa.CoralDark) }
                         val feats = c.a("features").strings()
                         if (feats.isNotEmpty()) {
