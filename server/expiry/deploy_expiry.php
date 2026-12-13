@@ -81,7 +81,7 @@ rep($files, 'includes/header.html', "\$siteUrl = 'https://postalachivers.in';", 
 rep($files, 'includes/footer.html', '<a href="mailto:Support@postalachivers.in">Support@postalachivers.in</a>', '<a href="mailto:support@postalachievers.in">support@postalachievers.in</a>');
 rep($files, 'includes/footer.html', '<li><a href="mocktest.php">Mocktest</a></li>', '<li><a href="mock_tests.php">Mock tests</a></li>');
 rep($files, 'includes/footer.html', '<li><a href="login.php">Student Login</a></li>', '<li><a href="login.php">Student Login</a></li>' . "\n" . '<li><a href="privacy.php">Privacy Policy</a></li>' . "\n" . '<li><a href="terms.php">Terms &amp; Conditions</a></li>');
-rep($files, 'about.php', "<body>\n<?php include __DIR__ . '/includes/header.html'; ?>\n", "<body>\n");
+prep($files, 'about.php', "/<body>\\s*<\\?php include __DIR__ \\. '\\/includes\\/header\\.html'; \\?>[ \\t]*\\r?\\n/", "<body>\n");
 rep($files, 'about.php', "<?php include __DIR__ . '/includes/head.php'; ?>", "<?php include __DIR__ . '/includes/header.html'; ?>");
 
 /* ---------- 3. write ---------- */
