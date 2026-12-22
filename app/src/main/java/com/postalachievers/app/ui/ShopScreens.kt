@@ -34,6 +34,7 @@ fun CoursesScreen(app: AppState) {
     val l = rememberLoad("courses") { Api.get("courses") }
     RefreshOnResume(l)
     var cat by remember { mutableStateOf<String?>(null) }
+    var howTo by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Pa.Mist)) {
         TopBar("Courses", subtitle = "Expert batches for every postal exam", color = Pa.Indigo)
         LoadView(l) { d ->
@@ -48,17 +49,21 @@ fun CoursesScreen(app: AppState) {
                     }
                 }
                 if (list.isEmpty()) item { EmptyBox(Icons.Filled.School, "No courses right now", "New batches are added regularly. Check back soon.") }
-                items(list) { c -> CourseCard(c) { app.go("course/${c.optInt("id")}") } }
+                items(list) { c ->
+                    val open = { app.go("course/${c.optInt("id")}") }
+                    CourseCard(c, onEnroll = { if (c.d("price") > 0) howTo = true else open() }, onClick = open)
+                }
             }
         }
     }
+    if (howTo) EnrollInfoDialog { howTo = false }
 }
 
 @Composable
 fun Modifier.horizontalScrollCompat(): Modifier = this.then(Modifier.horizontalScroll(rememberScrollState()))
 
 @Composable
-private fun CourseCard(c: JSONObject, onClick: () -> Unit) {
+private fun CourseCard(c: JSONObject, onEnroll: () -> Unit, onClick: () -> Unit) {
     PaCard(padding = 0.dp, onClick = onClick) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
             NetImage(c.s("thumbnail"), Modifier.fillMaxSize(), placeholderText = c.s("title") ?: "PA")
@@ -81,6 +86,10 @@ private fun CourseCard(c: JSONObject, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { if (c.b("coming_soon")) Text(c.s("launch_text") ?: "Launching soon", color = Pa.SaffronText, fontWeight = FontWeight.Bold) else Text(if (c.b("owned")) "Start learning" else if (c.d("price") <= 0) "Free course" else "View details", color = Pa.Indigo, fontWeight = FontWeight.Bold) }
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Pa.Indigo)
+            }
+            if (!c.b("owned") && !c.b("coming_soon")) {
+                Spacer(Modifier.height(12.dp))
+                BigButton("Enroll Now", onEnroll, color = Pa.Coral)
             }
         }
     }
@@ -160,11 +169,16 @@ fun CourseDetailScreen(app: AppState, id: Int) {
             }
         }
     }
-    // Nothing is sold inside the app: plain information only, no link (Google Play Payments policy).
-    if (howTo) AlertDialog(onDismissRequest = { howTo = false }, containerColor = Color.White,
+    if (howTo) EnrollInfoDialog { howTo = false }
+}
+
+/** Nothing is sold inside the app: plain information only, no link (Google Play Payments policy). */
+@Composable
+private fun EnrollInfoDialog(onClose: () -> Unit) {
+    AlertDialog(onDismissRequest = onClose, containerColor = Color.White,
         title = { Text("Course mein enroll kaise karein?") },
         text = { Text("Ye course lene ke liye hamari website postalachievers.in par jaayein aur isi account se login karein. Enroll hone ke baad course yahan app mein dikhega.") },
-        confirmButton = { Button(onClick = { howTo = false }, colors = ButtonDefaults.buttonColors(containerColor = Pa.Indigo)) { Text("Theek hai") } })
+        confirmButton = { Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Pa.Indigo)) { Text("Theek hai") } })
 }
 
 /**
