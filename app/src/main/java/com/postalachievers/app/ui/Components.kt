@@ -52,9 +52,21 @@ fun <T> rememberLoad(vararg keys: Any?, block: suspend () -> T): Loader<T> {
     var state by remember(*keys) { mutableStateOf<Load<T>>(Load.Loading) }
     LaunchedEffect(*keys, nonce) {
         if (state !is Load.Ok) state = Load.Loading
-        state = try { Load.Ok(block()) } catch (e: ApiException) { Load.Err(e) } catch (e: Exception) { Load.Err(ApiException("error", "Something went wrong. Please try again.")) }
+        val next: Load<T> = try { Load.Ok(block()) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: ApiException) { Load.Err(e) } catch (e: Exception) { Load.Err(ApiException("error", "Something went wrong. Please try again.")) }
+        // A failed background refresh keeps what is already on screen.
+        if (next is Load.Ok || state !is Load.Ok) state = next
     }
     return Loader(state) { nonce++ }
+}
+
+/** Reloads when the student comes back to the app, so a newly added course shows at once. */
+@Composable
+fun RefreshOnResume(l: Loader<*>) {
+    var first by remember { mutableStateOf(true) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        if (first) first = false else l.reload()
+    }
 }
 
 @Composable

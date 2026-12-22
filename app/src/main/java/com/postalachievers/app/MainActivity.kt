@@ -18,13 +18,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.postalachievers.app.ui.AppRoot
-import com.razorpay.Checkout
-import com.razorpay.PaymentData
-import com.razorpay.PaymentResultWithDataListener
-import org.json.JSONObject
 import java.util.function.Consumer
 
-class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
+class MainActivity : ComponentActivity() {
 
     /** Non-null while the screen must be hidden: "record" or "mirror". */
     val shield = mutableStateOf<String?>(null)
@@ -50,7 +46,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         // 3) Ignore taps that come through other apps' overlays (tap-jacking).
         window.decorView.filterTouchesWhenObscured = true
         enableEdgeToEdge()
-        try { Checkout.preload(applicationContext) } catch (e: Throwable) {}
         pendingOpen.value = intent?.getStringExtra("open")
         val rooted = !BuildConfig.DEBUG && Integrity.isRooted()
         setContent { AppRoot(activity = this, rooted = rooted) }
@@ -107,31 +102,5 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
 
     fun lightStatusIcons(light: Boolean) {
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !light
-    }
-
-    fun openCheckout(o: JSONObject) {
-        val co = Checkout()
-        co.setKeyID(o.getString("key"))
-        val opts = JSONObject()
-            .put("name", "Postal Achievers")
-            .put("description", o.optString("description"))
-            .put("order_id", o.getString("rzp_order_id"))
-            .put("currency", o.optString("currency", "INR"))
-            .put("amount", o.getLong("amount"))
-            .put("theme", JSONObject().put("color", "#3B2FC9"))
-            .put("prefill", JSONObject().put("name", o.optString("name")).put("email", o.optString("email")).put("contact", o.optString("contact")))
-            .put("retry", JSONObject().put("enabled", true).put("max_count", 3))
-        try { co.open(this, opts) } catch (e: Exception) { PaymentBus.flow.tryEmit(PayResult.Failure("Could not open the payment screen. Please try again.")) }
-    }
-
-    override fun onPaymentSuccess(paymentId: String?, data: PaymentData?) {
-        val d = data
-        if (d?.orderId != null && d.paymentId != null && d.signature != null) PaymentBus.flow.tryEmit(PayResult.Success(d.orderId, d.paymentId, d.signature))
-        else PaymentBus.flow.tryEmit(PayResult.Failure("Payment done, but confirmation is pending. Pull to refresh in a minute."))
-    }
-
-    override fun onPaymentError(code: Int, response: String?, data: PaymentData?) {
-        val msg = try { JSONObject(response ?: "").optJSONObject("error")?.optString("description") } catch (e: Exception) { null }
-        PaymentBus.flow.tryEmit(PayResult.Failure(if (code == Checkout.PAYMENT_CANCELED) "Payment cancelled." else (msg?.takeIf { it.isNotBlank() } ?: "Payment failed. Please try again.")))
     }
 }

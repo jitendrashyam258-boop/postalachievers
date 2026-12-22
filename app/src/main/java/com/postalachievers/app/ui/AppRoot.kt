@@ -162,7 +162,6 @@ fun AppRoot(activity: MainActivity, rooted: Boolean) {
                 composable("result/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ResultScreen(app, it.arguments?.getInt("id") ?: 0) }
                 composable("results") { ResultsListScreen(app) }
                 composable("course/{id}", listOf(navArgument("id") { type = NavType.IntType })) { CourseDetailScreen(app, it.arguments?.getInt("id") ?: 0) }
-                composable("cart") { CartScreen(app) }
             }
 
             AnimatedVisibility(showBar, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {

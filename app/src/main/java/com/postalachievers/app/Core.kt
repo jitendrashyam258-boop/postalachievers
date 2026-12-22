@@ -13,7 +13,6 @@ import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -162,13 +161,6 @@ object Api {
         }
     }
 }
-
-/** Razorpay results travel from the Activity to the Compose screen through this bus. */
-sealed class PayResult {
-    data class Success(val orderId: String, val paymentId: String, val signature: String) : PayResult()
-    data class Failure(val message: String) : PayResult()
-}
-object PaymentBus { val flow = MutableSharedFlow<PayResult>(extraBufferCapacity = 1) }
 
 object Push {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

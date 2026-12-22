@@ -77,6 +77,7 @@ fun ProfileScreen(app: AppState) {
     var nonce by remember { mutableIntStateOf(0) }
     val l = rememberLoad("profile", nonce) { Api.get("profile") }
     val scope = rememberCoroutineScope()
+    var showAbout by remember { mutableStateOf(false) }
     var askLogout by remember { mutableStateOf(false) }
     var removeDev by remember { mutableStateOf<JSONObject?>(null) }
     var msg by remember { mutableStateOf<String?>(null) }
@@ -111,7 +112,7 @@ fun ProfileScreen(app: AppState) {
                         PaCard(padding = 6.dp) {
                             MenuRow(Icons.Filled.Leaderboard, "My results", Pa.Amber) { app.go("results") }
                             MenuRow(Icons.Filled.Description, "Notes library", Pa.Teal) { app.go("notesLib") }
-                            MenuRow(Icons.Filled.ShoppingBag, "Buy a course", Pa.Coral) { app.tab("courses") }
+                            MenuRow(Icons.Filled.School, "All courses", Pa.Coral) { app.tab("courses") }
                             MenuRow(Icons.Filled.LockReset, "Change password", Pa.Indigo) { app.openUrl(app.config?.s("forgot_url") ?: (BuildConfig.SITE + "/forgot_password.php")) }
                         }
                         val devices = d.a("devices").objs()
@@ -151,8 +152,7 @@ fun ProfileScreen(app: AppState) {
                         PaCard(padding = 6.dp) {
                             val email = app.config?.s("support_email")
                             if (email != null) MenuRow(Icons.Filled.Email, "Email support", Pa.Indigo) { app.openUrl("mailto:$email") }
-                            MenuRow(Icons.Filled.Language, "Visit website", Pa.Teal) { app.openUrl(BuildConfig.SITE) }
-                            MenuRow(Icons.Filled.Info, "About Postal Achievers", Pa.Indigo) { app.openUrl(app.config?.s("about_url") ?: (BuildConfig.SITE + "/about.php")) }
+                            MenuRow(Icons.Filled.Info, "About Postal Achievers", Pa.Indigo) { showAbout = true }
                             MenuRow(Icons.Filled.Gavel, "Terms & Conditions", Pa.Muted) { app.openUrl(app.config?.s("terms_url") ?: (BuildConfig.SITE + "/terms.php")) }
                             MenuRow(Icons.Filled.PrivacyTip, "Privacy Policy", Pa.Teal) { app.openUrl(app.config?.s("privacy_url") ?: (BuildConfig.SITE + "/privacy.php")) }
                             MenuRow(Icons.Filled.PersonRemove, "Delete my account", Pa.CoralDark) { app.openUrl(app.config?.s("delete_account_url") ?: (BuildConfig.SITE + "/privacy.php#delete-account")) }
@@ -166,6 +166,11 @@ fun ProfileScreen(app: AppState) {
         }
     }
 
+    if (showAbout) AlertDialog(onDismissRequest = { showAbout = false }, containerColor = Color.White,
+        title = { Text("About Postal Achievers") },
+        text = { Text("Postal Achievers is an independent, private coaching app for India Post departmental exams. It is NOT a government app and is not affiliated with, authorised by or endorsed by India Post, the Department of Posts or any government entity.\n\nExam rules, pattern and syllabus come from the official India Post website. Always confirm the latest information there:\n$OFFICIAL_SOURCE") },
+        confirmButton = { Button(onClick = { showAbout = false }, colors = ButtonDefaults.buttonColors(containerColor = Pa.Indigo)) { Text("OK") } },
+        dismissButton = { TextButton(onClick = { app.openUrl(OFFICIAL_SOURCE) }) { Text("Open official source", color = Pa.Indigo) } })
     if (askLogout) AlertDialog(onDismissRequest = { askLogout = false }, containerColor = Color.White,
         title = { Text("Logout?") }, text = { Text("You will need your email and password to login again on this phone.") },
         confirmButton = { Button(onClick = {
@@ -201,3 +206,5 @@ private fun MenuRow(icon: ImageVector, label: String, color: Color, onClick: () 
         Icon(Icons.Filled.ChevronRight, null, tint = Pa.Muted)
     }
 }
+
+private const val OFFICIAL_SOURCE = "https://www.indiapost.gov.in/documents/recruitmentrules"

@@ -34,6 +34,7 @@ fun parseColor(hex: String?, fallback: Color): Color = try {
 fun HomeScreen(app: AppState) {
     LaunchedEffect(Unit) { app.activity.lightStatusIcons(true) }
     val l = rememberLoad("home") { Api.get("dashboard") }
+    RefreshOnResume(l)
     LaunchedEffect(l.state) {
         (l.state as? Load.Ok)?.v?.let { app.unread = it.optInt("unread") }
         if (!ordersSynced && l.state is Load.Ok) { ordersSynced = true; try { Api.post("orders_sync") } catch (e: Exception) {} }
@@ -148,7 +149,7 @@ private fun HomeContent(app: AppState, d: JSONObject) {
             Row(Modifier.padding(16.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickTile("Notes", Icons.Filled.Description, Pa.Teal, Modifier.weight(1f)) { app.go("notesLib") }
                 QuickTile("Results", Icons.Filled.Leaderboard, Pa.Amber, Modifier.weight(1f)) { app.go("results") }
-                QuickTile("Courses", Icons.Filled.ShoppingBag, Pa.Coral, Modifier.weight(1f)) { app.tab("courses") }
+                QuickTile("Courses", Icons.Filled.School, Pa.Coral, Modifier.weight(1f)) { app.tab("courses") }
             }
         }
     }
@@ -242,7 +243,7 @@ private fun ExpiredCard(app: AppState, x: JSONObject) {
             }
             if (x.b("can_renew")) {
                 Spacer(Modifier.width(8.dp))
-                Text("Renew", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                Text("View", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Pa.Coral).padding(horizontal = 14.dp, vertical = 9.dp))
             }
         }
