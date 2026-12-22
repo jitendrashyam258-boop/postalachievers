@@ -36,7 +36,7 @@ jobs:
       - name: Build release (unsigned — signed later with the private upload key)
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace -PappVersionCode=$((100 + GITHUB_RUN_NUMBER)) bundleRelease assembleRelease 2>&1 | tee build.log
+          gradle --no-daemon --stacktrace -PappVersionCode=$((110 + GITHUB_RUN_NUMBER)) bundleRelease assembleRelease 2>&1 | tee build.log
 
       - name: Publish build output to branch build-output
         if: always()
@@ -53,7 +53,7 @@ jobs:
           cp "$BT/lib/apksigner.jar" out/tools/ || true
           cp "$BT/zipalign" out/tools/ || true
           cp -r "$BT/lib64" out/tools/ 2>/dev/null || true
-          echo "run=$GITHUB_RUN_NUMBER sha=$GITHUB_SHA versionCode=$((100 + GITHUB_RUN_NUMBER)) build-tools=$(basename $BT)" > out/INFO.txt
+          echo "run=$GITHUB_RUN_NUMBER sha=$GITHUB_SHA versionCode=$((110 + GITHUB_RUN_NUMBER)) build-tools=$(basename $BT)" > out/INFO.txt
           cd out
           git init -q -b build-output
           git config user.name "Postal Achievers App Builder"
